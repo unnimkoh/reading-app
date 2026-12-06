@@ -103,7 +103,7 @@ textarea.field{resize:none;line-height:1.6}
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 var S = { books: [], logs: [], quotes: [], tags: [], today: '', loaded: false,
-  lib: { status: 'reading', tag: '', q: '' }, lines: { book: '', idx: -1 }, search: { q: '', items: null, tried: [], busy: false },
+  lib: { status: 'done', tag: '', q: '', sort: '' }, lines: { book: '', idx: -1 }, search: { q: '', items: null, tried: [], busy: false },
   tagSel: '', year: '', photos: {} };
 var ST = { want: '읽고 싶음', reading: '읽는 중', done: '다 읽음', stopped: '그만 읽음' };
 var PAL = ['#FF6037', '#A0C9CB', '#ECECDC'];
@@ -158,6 +158,7 @@ function coverImg(b, cls, style) {
 }
 var I = {
   quote: '<svg width="ICON" height="ICON" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6"/></svg>',
+  sort: '<svg width="ICON" height="ICON" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
   cam: '<svg width="ICON" height="ICON" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   back: '<svg width="ICON" height="ICON" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   plus: '<svg width="ICON" height="ICON" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -268,11 +269,39 @@ function libMatch(b, q) {
   return /^[ㄱ-ㅎ]+$/.test(qq) && choOf(hay).replace(/\s+/g, '').indexOf(qq) >= 0;
 }
 var LIB_ORDER = ['done', 'reading', 'want', 'stopped'];
+/* 서재 정렬(UK 2026-12-06). 값이 빈 책(완독일 모름·별점 없음 등)은 어느 방향이든 맨 뒤로 */
+function byVal(get, desc) {
+  return function (a, b) {
+    var x = get(a), y = get(b), ex = x === '' || x == null, ey = y === '' || y == null;
+    if (ex || ey) return ex === ey ? 0 : ex ? 1 : -1;
+    var c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'ko');
+    return desc ? -c : c;
+  };
+}
+function qCount(b) { if (!S._qc) { S._qc = {}; S.quotes.forEach(function (q) { S._qc[q.bookId] = (S._qc[q.bookId] || 0) + 1; }); } return S._qc[b.id] || ''; }
+var SORTS = {
+  endNew: { t: '최근에 다 읽은 순', f: byVal(function (b) { return b.endDate || ''; }, true) },
+  endOld: { t: '오래전에 다 읽은 순', f: byVal(function (b) { return b.endDate || ''; }, false) },
+  startNew: { t: '최근에 시작한 순', f: byVal(function (b) { return b.startDate || ''; }, true) },
+  startOld: { t: '오래전에 시작한 순', f: byVal(function (b) { return b.startDate || ''; }, false) },
+  addNew: { t: '최근에 담은 순', f: byVal(function (b) { return b.addedAt || ''; }, true) },
+  addOld: { t: '오래전에 담은 순', f: byVal(function (b) { return b.addedAt || ''; }, false) },
+  rateHi: { t: '별점 높은 순', f: byVal(function (b) { return parseFloat(b.rating) || ''; }, true) },
+  rateLo: { t: '별점 낮은 순', f: byVal(function (b) { return parseFloat(b.rating) || ''; }, false) },
+  quoteHi: { t: '문장 많이 남긴 순', f: byVal(qCount, true) },
+  pagesHi: { t: '두꺼운 순', f: byVal(function (b) { return num(b.pages) || ''; }, true) },
+  pagesLo: { t: '얇은 순', f: byVal(function (b) { return num(b.pages) || ''; }, false) },
+  titleAsc: { t: '제목 가나다 순', f: byVal(function (b) { return b.title || ''; }, false) },
+  titleDesc: { t: '제목 가나다 역순', f: byVal(function (b) { return b.title || ''; }, true) },
+  author: { t: '저자 가나다 순', f: byVal(function (b) { return b.author || ''; }, false) }
+};
+var SORT_DEF = { done: '최근에 다 읽은 순', reading: '최근에 기록한 순', want: '다음에 읽을 순서', stopped: '최근에 기록한 순' };
 function libList() {
-  var L = S.lib;
+  var L = S.lib; S._qc = null;
   var list = S.books.filter(function (b) { return b.status === L.status && rateOK(b, L.rate) && (!L.tag || tagsOf(b).indexOf(L.tag) >= 0) && libMatch(b, L.q.trim()); });
+  var so = SORTS[L.sort];
   list.sort(function (a, b) {
-    if (L.sort === 'rating') return (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0) || ((b.endDate || '') > (a.endDate || '') ? 1 : -1);
+    if (so) return so.f(a, b) || ((b.endDate || '') > (a.endDate || '') ? 1 : (b.endDate || '') < (a.endDate || '') ? -1 : 0);
     if (L.status === 'done') return (b.endDate || '') > (a.endDate || '') ? 1 : -1;
     if (L.status === 'want') return (num(a.queue) || 9999) - (num(b.queue) || 9999) || ((b.addedAt > a.addedAt) ? 1 : -1);
     return lastAct(b) > lastAct(a) ? 1 : -1;
@@ -307,10 +336,11 @@ function vLibrary() {
     (q.length ? '<h2 class="st">다음에 읽을 책</h2><div class="hscroll">' + q.map(function (b) { return '<a href="#book/' + b.id + '" style="flex:none;width:96px"><div style="position:relative">' + coverImg(b, '', 'width:96px;height:140px;object-fit:cover;border-radius:4px') + '<span class="circle" style="position:absolute;left:6px;top:6px;width:22px;height:22px;background:#351E1C;color:#fff;font-size:12px;font-weight:800">' + b.queue + '</span></div><div class="ell" style="font-size:12px;margin-top:6px">' + esc(b.title) + '</div></a>'; }).join('') + '</div>' : '') +
     '<div style="padding:32px 20px 4px" class="row"><h2 class="st" style="margin:0;flex:1">' + (L.tag ? esc(L.tag) + ' · ' : '') + ST[L.status] + ' <span id="libCnt">' + list.length + '</span></h2>' +
     (L.tag ? '<button class="chip" data-act="libTag" data-tag="">분류 해제</button>' : '') +
-    (!SEL ? '<button class="chip' + (L.rate || L.sort ? ' on' : '') + '" data-act="rateSheet" style="margin-left:6px">★ ' + (L.rate ? ({ none: '없음', low: '2.5↓' }[L.rate] || L.rate) : L.sort ? '높은 순' : '별점') + '</button>' : '') +
+    (!SEL ? '<button class="chip' + (L.rate ? ' on' : '') + '" data-act="rateSheet" style="margin-left:6px">★ ' + (L.rate ? ({ none: '없음', low: '2.5↓' }[L.rate] || L.rate) : '별점') + '</button>' : '') +
     (SEL ? '<button class="chip" id="selAllBtn" data-act="selAll" style="margin-left:6px">' + (nSel && nSel === list.length ? '모두 해제' : '모두 선택') + '</button><button class="chip on" data-act="selCancel" style="margin-left:6px">완료</button>'
       : (list.length ? '<button class="chip" data-act="selStart" style="margin-left:6px">선택</button>' : '')) + '</div>' +
-    '<div style="padding:6px 20px"><input class="field" style="background:#4D2F2C;color:#fff;height:44px;padding:0 16px;font-size:15px" placeholder="서재에서 찾기" value="' + esc(L.q) + '" data-input="libQ"></div>' +
+    '<div class="row" style="padding:6px 20px;gap:8px"><input class="field" style="flex:1;min-width:0;background:#4D2F2C;color:#fff;height:44px;padding:0 16px;font-size:15px" placeholder="서재에서 찾기" value="' + esc(L.q) + '" data-input="libQ">' +
+    '<button class="chip' + (L.sort ? ' on' : '') + '" data-act="sortSheet" style="height:44px;border-radius:22px;flex:none">' + ic('sort', 14) + esc(SORTS[L.sort] ? SORTS[L.sort].t : SORT_DEF[L.status]) + '</button></div>' +
     '<div id="libList">' + libItems(list) + '</div>' +
     '<div style="height:' + (SEL ? 150 : 80) + 'px"></div></div>' + (SEL ? '<div class="selbar"><b id="selN" style="flex:1;font-size:15px;padding-left:6px">' + nSel + '권 선택</b>' +
       '<button class="pill" style="height:40px;background:#fff" data-act="selTag">분류</button><button class="pill" style="height:40px;background:#fff" data-act="selStatus">상태</button>' +
@@ -565,7 +595,7 @@ function quoteSheet(id, photo) {
   var b = book(id);
   openSheet(sheetHead(b, b.author) +
     '<form data-form="quote" data-id="' + id + '"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:20px"><div class="h900" style="font-size:34px">문장</div>' +
-    '<label class="row" style="gap:4px;align-items:baseline"><input name="page" inputmode="numeric" value="' + (num(b.currentPage) || '') + '" style="width:80px;border:0;outline:0;background:transparent;text-align:right;font-size:34px;font-weight:500"><span style="font-size:12px">쪽</span></label></div>' +
+    '<label class="row" style="gap:4px;align-items:baseline;flex:none"><input name="page" inputmode="numeric" value="' + (num(b.currentPage) || '') + '" style="width:120px;flex:none;padding:0;border:0;outline:0;background:transparent;text-align:right;font-size:34px;font-weight:500;font-variant-numeric:tabular-nums"><span style="font-size:12px">쪽</span></label></div>' +
     '<div class="row" style="gap:6px;margin:14px 0"><button type="button" class="btn2" data-act="pickPhoto" style="gap:6px;display:inline-flex;align-items:center">' + ic('cam', 16) + ' 사진</button><span id="phName" style="font-size:12px;color:#5E5A54">' + (photo ? '사진 1장' : '') + '</span></div>' +
     '<img id="phPrev" style="display:' + (photo ? 'block' : 'none') + ';width:100%;border-radius:16px;margin-bottom:10px" src="' + (photo ? photo.url : '') + '">' +
     '<textarea name="text" class="field kr" rows="6" placeholder="책에서 옮겨 적을 문장" style="font-size:22px"></textarea>' +
@@ -644,12 +674,15 @@ var ACT = {
     openSheet(sheetHead(null, ST[L.status] + ' · 별점') +
       '<div style="font-size:12px;font-weight:700;color:#5E5A54;margin-top:18px">별점으로 거르기</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' +
       opt.map(function (o) { return '<button class="pill" data-act="rateSet" data-r="' + o[0] + '" style="height:38px;background:' + ((L.rate || '') === o[0] ? '#351E1C;color:#F5F4ED' : '#fff') + '">' + o[1] + ' · ' + c(o[0]) + '</button>'; }).join('') + '</div>' +
-      '<div style="font-size:12px;font-weight:700;color:#5E5A54;margin-top:18px">정렬</div><div class="row" style="gap:6px;margin-top:8px">' +
-      [['', '기본'], ['rating', '별점 높은 순']].map(function (o) { return '<button class="pill" data-act="rateSort" data-s="' + o[0] + '" style="height:38px;background:' + ((L.sort || '') === o[0] ? '#351E1C;color:#F5F4ED' : '#fff') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<button class="btn" style="margin-top:20px" data-act="closeSheet">보기</button>');
   },
   rateSet: function (d) { S.lib.rate = d.r; render(); ACT.rateSheet(); },
-  rateSort: function (d) { S.lib.sort = d.s; render(); ACT.rateSheet(); },
+  sortSheet: function () {
+    var L = S.lib, cur = L.sort || '', o = [['', '기본 · ' + SORT_DEF[L.status]]].concat(Object.keys(SORTS).filter(function (k) { return SORTS[k].t !== SORT_DEF[L.status]; }).map(function (k) { return [k, SORTS[k].t]; }));
+    openSheet(sheetHead(null, ST[L.status] + ' · 정렬') + '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:18px">' +
+      o.map(function (x) { return '<button class="pill" data-act="sortSet" data-s="' + x[0] + '" style="height:38px;background:' + (cur === x[0] ? '#351E1C;color:#F5F4ED' : '#fff') + '">' + x[1] + '</button>'; }).join('') + '</div>');
+  },
+  sortSet: function (d) { S.lib.sort = d.s; closeSheet(); render(); },
   libStatus: function (d) { S.lib.status = d.st; S.sel = S.sel ? {} : null; render(); },
   selStart: function () { S.sel = {}; render(); },
   selCancel: function () { S.sel = null; render(); },
