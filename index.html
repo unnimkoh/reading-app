@@ -24,6 +24,8 @@ a{color:inherit;text-decoration:none}
 .kr{font-family:'Noto Sans KR',sans-serif}
 .h900{font-family:'Noto Sans KR',sans-serif;font-weight:900;letter-spacing:-.04em}
 #app{min-height:100vh;padding-bottom:96px}
+/* 읽는 중의 +는 카드 밖에 하나만 두고 고정(UK 2026-12-25). 아래 여백은 긴 제목에서 버튼을 올려 보는 데 필요하니 없애지 않는다 */
+.addfix{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 16px);z-index:6}
 .pill{height:40px;padding:0 16px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}
 .circle{border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 .row{display:flex;align-items:center}
@@ -240,7 +242,7 @@ function vReading() {
   var cards = list.map(function (b, i) {
     var p = pct(b), nq = quotesOf(b.id).length;
     return '<section class="card" style="background:' + color(b) + '">' +
-      topbar(tb('#search', 'plus', 'glass'), '<span class="pill glass" style="height:28px;font-size:12px">읽는 중 · ' + (i + 1) + '/' + list.length + '</span>', tb('#book/' + b.id, 'menu', 'glass')) + coverImg(b, 'cover') +
+      topbar('', '<span class="pill glass" style="height:28px;font-size:12px">읽는 중 · ' + (i + 1) + '/' + list.length + '</span>', tb('#book/' + b.id, 'menu', 'glass')) + coverImg(b, 'cover') +
       '<div style="position:relative;margin-top:30px;padding:0 20px">' +
       '<h1 class="bt" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden' + (b.title.length > 12 ? ';font-size:34px' : '') + '">' + esc(b.title) + '</h1>' +
       '<p class="au ell">' + esc(b.author) + '</p>' +
@@ -255,7 +257,7 @@ function vReading() {
       '<a class="pill glass" href="#lines/' + b.id + '">문장 ' + nq + '</a></div></div></section>';
   }).join('');
   var dots = list.length > 1 ? '<div class="dots">' + list.map(function (b, i) { return '<span class="' + (i ? '' : 'on') + '"></span>'; }).join('') + '</div>' : '';
-  return '<div class="carousel">' + cards + '</div>' + dots + tabs('reading');
+  return '<div class="carousel">' + cards + '</div>' + tb('#search', 'plus', 'glass addfix') + dots + tabs('reading');
 }
 
 /* 내 서재 */
@@ -327,7 +329,7 @@ function vLibrary() {
   }).join('');
   var q = queue(), SEL = S.sel; S._libList = list.map(function (b) { return b.id; });
   var nSel = SEL ? Object.keys(SEL).length : 0;
-  return '<div>' + topbar('', '', tb('#search', 'plus', '', 'background:var(--lime);color:#351E1C')) +
+  return '<div>' + topbar('', '', tb('#search', 'plus', '', 'background:var(--lime);color:#351E1C'), '#351E1C') + /* +는 스크롤해도 고정(UK 2026-12-25) */
     '<h1 class="pt">내 서재</h1>' +
     '<div class="hscroll" style="margin-top:16px">' + LIB_ORDER.map(function (k) { return '<button class="chip ' + (L.status === k ? 'on' : '') + '" data-act="libStatus" data-st="' + k + '">' + ST[k] + ' <b>' + cnt[k] + '</b></button>'; }).join('') + '</div>' +
     '<div class="hscroll" style="margin-top:20px">' +
