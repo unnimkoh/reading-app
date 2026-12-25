@@ -255,7 +255,8 @@ function vReading() {
       '<div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap">' +
       '<button class="pill glass" data-act="pageSheet" data-id="' + b.id + '">+ 쪽수</button>' +
       '<button class="circle glass" style="width:40px;height:40px" data-act="photoQuote" data-id="' + b.id + '">' + ic('cam', 18) + '</button>' +
-      '<a class="pill glass" href="#lines/' + b.id + '">문장 ' + nq + '</a></div></div></section>';
+      '<a class="pill glass" href="#lines/' + b.id + '">문장 ' + nq + '</a>' +
+      '<button class="pill glass" data-act="expectSheet" data-id="' + b.id + '">' + (b.expect ? '기대' : '+ 기대') + '</button></div></div></section>';
   }).join('');
   var dots = list.length > 1 ? '<div class="dots">' + list.map(function (b, i) { return '<span class="' + (i ? '' : 'on') + '"></span>'; }).join('') + '</div>' : '';
   return '<div class="carousel">' + cards + '</div>' + tb('#search', 'plus', 'glass addfix') + dots + tabs('reading');
@@ -380,7 +381,9 @@ function vBook(id) {
     (b.status === 'want' ? '<button class="pill glass" style="height:44px" data-act="toggleQueue" data-id="' + b.id + '">' + (b.queue ? '다음 읽기 ' + b.queue + '번 · 빼기' : '다음에 읽기') + '</button>' : '') +
     '<button class="pill glass" style="height:44px" data-act="colorSheet" data-id="' + b.id + '">색</button></div></section>' +
     '<section style="background:#351E1C;color:#fff;border-radius:30px 30px 0 0;padding:28px 20px 120px">' +
-    '<div class="row" style="justify-content:space-between;align-items:baseline;margin:0 0 12px"><h2 class="st" style="margin:0">내 메모</h2>' + (b.memo ? '<button data-act="delMemo" data-id="' + b.id + '" class="muted" style="font-size:12px;padding:6px 0 6px 12px">지우기</button>' : '') + '</div>' +
+    '<div class="row" style="justify-content:space-between;align-items:baseline;margin:0 0 12px"><h2 class="st" style="margin:0">읽기 전 기대</h2>' + (b.expect ? '<button data-act="delExpect" data-id="' + b.id + '" class="muted" style="font-size:12px;padding:6px 0 6px 12px">지우기</button>' : '') + '</div>' +
+    (b.expect ? '<button data-act="expectSheet" data-id="' + b.id + '" class="kr" style="display:block;width:100%;text-align:left;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere">' + esc(b.expect) + '</button>' : '<button data-act="expectSheet" data-id="' + b.id + '" class="muted" style="font-size:15px">+ 기대하는 점 남기기</button>') +
+    '<div class="row" style="justify-content:space-between;align-items:baseline;margin:32px 0 12px"><h2 class="st" style="margin:0">내 메모</h2>' + (b.memo ? '<button data-act="delMemo" data-id="' + b.id + '" class="muted" style="font-size:12px;padding:6px 0 6px 12px">지우기</button>' : '') + '</div>' +
     (b.memo ? '<button data-act="editSheet" data-id="' + b.id + '" class="h900" style="text-align:left;font-size:22px;line-height:1.4;color:' + c + '">' + esc(b.memo) + '</button>' : '<button data-act="editSheet" data-id="' + b.id + '" class="muted" style="font-size:15px">+ 메모 남기기</button>') +
     '<h2 class="st" style="margin:32px 0 12px">이 책의 문장 <span class="muted">' + qs.length + '</span></h2>' +
     (qs.length ? qs.map(function (q) { return quoteCard(q, c); }).join('') : '<button data-act="quoteSheet" data-id="' + b.id + '" style="width:100%;height:56px;border-radius:14px;border:1.5px dashed #7A5A55;color:#D9CBC7;font-size:15px">아직 남긴 문장이 없어요 · 사진이나 글로 남기기</button>') +
@@ -667,6 +670,8 @@ var ACT = {
   },
   rvLater: function () { closeSheet(); rvEnd(); },
   reviewSheet: function (d) { reviewSheet(d.id, false); },
+  expectSheet: function (d) { expectSheet(d.id, false); },
+  delExpect: function (d) { confirmSheet('읽기 전 기대를 지울까요?', '지우기', function () { saveBook(d.id, { expect: '' }); toast('지웠어요'); }); },
   rate: function (d) {
     var b = book(d.id), cur = parseFloat(b.rating) || 0, k = num(d.n), v = cur === k ? k - 0.5 : cur === k - 0.5 ? 0 : k;
     saveBook(d.id, { rating: v ? String(v) : '' });
@@ -750,12 +755,12 @@ var ACT = {
   },
   tagSel: function (d) { S.tagSel = d.tag; render(); },
   setStatus: function (d) {
-    if (d.st === 'reading') { var br = book(d.id); startSheet('「' + br.title + '」', br.startDate, function (dt) { saveBook(d.id, { status: 'reading', startDate: dt }); }); return; }
+    if (d.st === 'reading') { var br = book(d.id); startSheet('「' + br.title + '」', br.startDate, function (dt) { saveBook(d.id, { status: 'reading', startDate: dt }); expectSheet(d.id, true); }); return; }
     if (d.st !== 'done') { saveBook(d.id, { status: d.st }); return; }
     var b = book(d.id); doneSheet('「' + b.title + '」', b.endDate, function (dt) { saveBook(d.id, { status: 'done', endDate: dt }); reviewSheet(d.id, true); });
   },
   setColor: function (d) { closeSheet(); saveBook(d.id, { color: d.c }); },
-  startBook: function (d) { saveBook(d.id, { status: 'reading' }); },
+  startBook: function (d) { saveBook(d.id, { status: 'reading' }); expectSheet(d.id, true); },
   toggleQueue: function (d) {
     var q = queue().map(function (b) { return b.id; }), i = q.indexOf(d.id);
     if (i >= 0) q.splice(i, 1); else q.push(d.id);
@@ -781,7 +786,7 @@ var ACT = {
     if (d.st === 'done' && !d.dated) { doneSheet('「' + it.title + '」', S.today, function (dt) { ACT.addBook(Object.assign({}, d, { dated: 1, dt: dt })); }); return; }
     if (d.st === 'done') it.endDate = d.dt || '';
     toast('넣는 중…');
-    call('addBook', it).then(function (r) { replace(S.books, r.book); toast(r.duplicate ? '이미 서재에 있어요' : ST[d.st] + '(으)로 넣었어요'); go(d.st === 'reading' ? 'reading' : 'book/' + r.book.id); }).catch(fail);
+    call('addBook', it).then(function (r) { replace(S.books, r.book); toast(r.duplicate ? '이미 서재에 있어요' : ST[d.st] + '(으)로 넣었어요'); go(d.st === 'reading' ? 'reading' : 'book/' + r.book.id); if (d.st === 'reading' && !r.duplicate) expectSheet(r.book.id, true); }).catch(fail);
   },
   barcode: function () {
     pickImage(function (ph) {
@@ -816,6 +821,10 @@ var FORM = {
     var r = S._rv; if (!r) return; closeSheet();
     saveBook(r.id, { rating: r.v ? String(r.v) : '', review: f.r.value.trim() }); toast('남겼어요'); rvEnd();
   },
+  expect: function (f) {
+    var id = f.dataset.id, v = f.x.value.trim(); closeSheet();
+    if (v !== (book(id).expect || '')) { saveBook(id, { expect: v }); toast('남겼어요'); }
+  },
   done: function (f) { var v = f.d.value, cb = S._done; closeSheet(); if (cb) cb(v); },
   selTagNew: function (f) { var v = f.t.value.trim(); if (!v) return; call('tagAdd', v).then(function (t) { S.tags = t; ACT.selTagApply({ tag: v }); }).catch(fail); },
   search: function () { S.search.q = document.getElementById('sq').value; doSearch(); },
@@ -843,7 +852,7 @@ var FORM = {
   manual: function (f) {
     var b = { title: f.title.value.trim(), author: f.author.value.trim(), publisher: f.publisher.value.trim(), pages: f.pages.value.trim(), status: f.status.value, source: '직접' };
     if (b.status === 'done') b.endDate = f.endDate.value;
-    closeSheet(); call('addBook', b).then(function (r) { replace(S.books, r.book); go('book/' + r.book.id); }).catch(fail);
+    closeSheet(); call('addBook', b).then(function (r) { replace(S.books, r.book); go('book/' + r.book.id); if (b.status === 'reading' && !r.duplicate) expectSheet(r.book.id, true); }).catch(fail);
   },
   ask: function (f) { var v = f.v.value.trim(), cb = S._ask; closeSheet(); if (v && cb) cb(v); }
 };
@@ -874,6 +883,16 @@ function reviewSheet(id, fresh) {
     '<button class="btn" style="margin-top:14px">저장</button></form>' +
     (fresh ? '<button class="btn" style="margin-top:8px;background:#fff;color:#351E1C" data-act="rvLater">나중에</button>' : ''));
 }
+/* 읽기 전 기대: 읽기 시작할 때 한 번 묻고(이미 적었으면 안 묻는다), 책 상세·읽는 중 카드에서 다시 연다 */
+function expectSheet(id, fresh) {
+  var b = book(id); if (!b || (fresh && b.expect)) return;
+  openSheet(sheetHead(b, '읽기 전') +
+    '<form data-form="expect" data-id="' + id + '"><div class="h900" style="font-size:22px;line-height:1.35;margin-top:20px">이 책에서 무엇을 기대하나요?</div>' +
+    '<p style="font-size:12px;color:#5E5A54;margin:6px 0 0">표지와 목차를 먼저 훑어보고 적어 보세요</p>' +
+    '<textarea class="field" name="x" rows="6" placeholder="궁금한 것, 얻고 싶은 것, 눈에 띈 목차" style="margin-top:14px">' + esc(b.expect || '') + '</textarea>' +
+    '<button class="btn" style="margin-top:14px">저장</button></form>' +
+    (fresh ? '<button class="btn" style="margin-top:8px;background:#fff;color:#351E1C" data-act="closeSheet">나중에</button>' : ''));
+}
 function rvEnd() { var r = S._rv; S._rv = null; if (r && r.fresh) afterDone(book(r.id)); }
 function fieldSheet(id, f) {
   var b = book(id), lab = { startDate: '언제부터 읽었나요?', endDate: '언제 다 읽었나요?', pages: '전체 몇 쪽인가요?' }[f], isDate = f !== 'pages';
@@ -896,7 +915,7 @@ function doneSheet(title, def, cb) {
 }
 function afterDone(b) {
   var n = queue()[0];
-  if (n) confirmSheet('다음 책<br>「' + esc(n.title) + '」<br>시작할까요?', '시작하기', function () { saveBook(n.id, { status: 'reading' }); go('reading'); }, '나중에');
+  if (n) confirmSheet('다음 책<br>「' + esc(n.title) + '」<br>시작할까요?', '시작하기', function () { saveBook(n.id, { status: 'reading' }); go('reading'); expectSheet(n.id, true); }, '나중에');
 }
 function doSearch() {
   var q = S.search.q.trim(); if (!q) return;
