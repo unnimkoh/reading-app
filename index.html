@@ -876,6 +876,7 @@ function rvStars(v) { return [1, 2, 3, 4, 5].map(function (k) { return '<button 
 function reviewSheet(id, fresh) {
   var b = book(id); S._rv = { id: id, v: parseFloat(b.rating) || 0, fresh: fresh };
   openSheet(sheetHead(b, fresh ? '다 읽었어요' : '별점·코멘트') +
+    (b.expect ? '<div id="rvExpect" style="margin-top:18px;padding:14px 16px;border-radius:14px;background:#ECECDC"><div style="font-size:12px;font-weight:700;color:#5E5A54">읽기 전 기대</div><div class="kr" style="margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow-y:auto">' + esc(b.expect) + '</div></div>' : '') +
     '<div class="kr" style="margin-top:24px;font-size:15px;font-weight:500">몇 점인가요?</div>' +
     '<div class="row" id="rvStars" style="gap:0;margin-top:6px;margin-left:-6px">' + rvStars(S._rv.v) + '</div>' +
     '<div id="rvVal" style="font-size:12px;color:#5E5A54;margin-top:2px">' + (S._rv.v ? S._rv.v + ' / 5 · 한 번 더 누르면 반 개' : '별을 누르세요 · 한 번 더 누르면 반 개') + '</div>' +
