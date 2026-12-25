@@ -26,6 +26,7 @@ a{color:inherit;text-decoration:none}
 #app{min-height:100vh;padding-bottom:96px}
 /* 읽는 중의 +는 카드 밖에 하나만 두고 고정(UK 2026-12-25). 아래 여백은 긴 제목에서 버튼을 올려 보는 데 필요하니 없애지 않는다 */
 .addfix{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 16px);z-index:6}
+.addfix.r{left:auto;right:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .pill{height:40px;padding:0 16px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}
 .circle{border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 .row{display:flex;align-items:center}
@@ -329,7 +330,7 @@ function vLibrary() {
   }).join('');
   var q = queue(), SEL = S.sel; S._libList = list.map(function (b) { return b.id; });
   var nSel = SEL ? Object.keys(SEL).length : 0;
-  return '<div>' + topbar('', '', tb('#search', 'plus', '', 'background:var(--lime);color:#351E1C'), '#351E1C') + /* +는 스크롤해도 고정(UK 2026-12-25) */
+  return '<div>' + topbar('', '', '') + tb('#search', 'plus', 'addfix r', 'background:var(--lime);color:#351E1C') + /* 윗줄 배경 없이 +만 띄운다(UK 2026-12-25) */
     '<h1 class="pt">내 서재</h1>' +
     '<div class="hscroll" style="margin-top:16px">' + LIB_ORDER.map(function (k) { return '<button class="chip ' + (L.status === k ? 'on' : '') + '" data-act="libStatus" data-st="' + k + '">' + ST[k] + ' <b>' + cnt[k] + '</b></button>'; }).join('') + '</div>' +
     '<div class="hscroll" style="margin-top:20px">' +
