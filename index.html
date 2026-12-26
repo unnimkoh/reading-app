@@ -24,7 +24,7 @@ a{color:inherit;text-decoration:none}
 .kr{font-family:'Noto Sans KR',sans-serif}
 .h900{font-family:'Noto Sans KR',sans-serif;font-weight:900;letter-spacing:-.04em}
 #app{min-height:100vh;padding-bottom:96px}
-/* 읽는 중의 +는 카드 밖에 하나만 두고 고정(UK 2026-12-25). 아래 여백은 긴 제목에서 버튼을 올려 보는 데 필요하니 없애지 않는다 */
+/* 읽는 중의 +는 카드 밖에 하나만 두고 고정(UK 2026-12-25). */
 .addfix{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 16px);z-index:6}
 .addfix.r{left:auto;right:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .pill{height:40px;padding:0 16px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -48,9 +48,11 @@ nav.tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-in
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted)}
 nav.tabs a.on{color:#fff;font-weight:700}
 /* 재생 카드 */
-.carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:100vh}
+.carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .carousel::-webkit-scrollbar{display:none}
-.card{flex:0 0 100%;scroll-snap-align:start;position:relative;overflow:hidden;color:#351E1C;min-height:100vh;padding-bottom:100px}
+.card{flex:0 0 100%;scroll-snap-align:start;position:relative;overflow:hidden;color:#351E1C;min-height:calc(100vh - 140px);padding-bottom:64px;box-sizing:border-box}
+/* 카드 아래로 이 책의 문장이 이어진다(UK 2026-12-26). 카드를 옆으로 넘기면 문장도 그 책 것으로 바뀐다 */
+.readQ{position:relative;margin-top:-30px;background:#351E1C;color:#fff;border-radius:30px 30px 0 0;padding:28px 20px 24px}
 /* 표지는 화면 안에 전부 보이게(잘리지 않게), 기울이지 않는다(UK 2026-11-07) */
 /* 표지는 자르지 않는다: 원래 비율 그대로 (UK 2026-11-07) */
 .cover{display:block;margin:14px auto 0;width:auto;height:auto;max-width:min(62vw,260px);max-height:min(48vh,360px);border-radius:4px;box-shadow:0 26px 50px -18px rgba(0,0,0,.5)}
@@ -62,7 +64,7 @@ div.cover{width:min(54vw,236px);aspect-ratio:2/3}
 .scrub.drag>b{transform:scale(1.4)}
 .scrub>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#351E1C}
 .scrub>b{position:absolute;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.dots{position:fixed;left:0;right:0;bottom:calc(80px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;z-index:5;pointer-events:none}
+.dots{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:6px;z-index:5;pointer-events:none}
 .dots span{width:6px;height:6px;border-radius:3px;background:rgba(53,30,28,.3)}.dots span.on{width:22px;background:#351E1C}
 /* 리스트 */
 .item{display:flex;align-items:center;gap:14px;padding:10px 20px}
@@ -183,7 +185,7 @@ function tb(kind, icon, cls, extra) { return kind.charAt(0) === '#' ? '<a href="
 /* Apps Script 웹앱은 iframe 안에서 돌아서 주소(#)로 이동하지 않고 앱 안 상태로 이동한다 */
 S.r = 'reading'; S.hist = [];
 function route() { var p = S.r.split('/'); return { view: p[0] || 'reading', id: p[1] || '' }; }
-function go(h, noPush) { h = String(h || 'reading').replace(/^#/, ''); if (!noPush && h !== S.r) S.hist.push(S.r); S.r = h; render(); window.scrollTo(0, 0); }
+function go(h, noPush) { h = String(h || 'reading').replace(/^#/, ''); if (!noPush && h !== S.r) S.hist.push(S.r); if (!noPush && h === 'reading') S.readCur = ''; S.r = h; render(); window.scrollTo(0, 0); }
 function goBack() { go(S.hist.length ? S.hist.pop() : 'reading', true); }
 
 function tabs(active) {
@@ -219,9 +221,15 @@ function render() {
 function after(r) {
   if (r.view === 'reading') {
     var c = document.querySelector('.carousel'); if (!c) return;
+    var ids = reading().map(function (b) { return b.id; }), at = Math.max(0, ids.indexOf(S.readCur));
+    /* 다시 그려도 보던 책에 머문다 */
+    S.readCur = ids[at]; if (at) c.scrollLeft = at * c.clientWidth;
+    var dot = function () { document.querySelectorAll('.dots span').forEach(function (d, j) { d.className = j === at ? 'on' : ''; }); };
+    dot(); loadPhotos();
     c.addEventListener('scroll', function () {
-      var i = Math.round(c.scrollLeft / c.clientWidth);
-      document.querySelectorAll('.dots span').forEach(function (d, j) { d.className = j === i ? 'on' : ''; });
+      var i = Math.round(c.scrollLeft / c.clientWidth); if (i === at || !ids[i]) return;
+      at = i; S.readCur = ids[i]; dot();
+      document.querySelector('.readQ').innerHTML = readQuotes(book(ids[i])); loadPhotos();
     });
   }
   if (r.view === 'search') { var q = document.getElementById('sq'); if (q && !S.search.items) q.focus(); }
@@ -230,6 +238,11 @@ function after(r) {
 }
 
 /* 읽는 중 */
+function readQuotes(b) {
+  var qs = quotesOf(b.id);
+  return '<h2 class="st" style="margin:0 0 12px">이 책의 문장 <span class="muted">' + qs.length + '</span></h2>' +
+    (qs.length ? qs.map(function (q) { return quoteCard(q, color(b)); }).join('') : '<button data-act="quoteSheet" data-id="' + b.id + '" style="width:100%;height:56px;border-radius:14px;border:1.5px dashed #7A5A55;color:#D9CBC7;font-size:15px">아직 남긴 문장이 없어요 · 사진이나 글로 남기기</button>');
+}
 function vReading() {
   var list = reading();
   if (!list.length) {
@@ -259,7 +272,8 @@ function vReading() {
       '<button class="pill glass" data-act="expectSheet" data-id="' + b.id + '">' + (b.expect ? '기대' : '+ 기대') + '</button></div></div></section>';
   }).join('');
   var dots = list.length > 1 ? '<div class="dots">' + list.map(function (b, i) { return '<span class="' + (i ? '' : 'on') + '"></span>'; }).join('') + '</div>' : '';
-  return '<div class="carousel">' + cards + '</div>' + tb('#search', 'plus', 'glass addfix') + dots + tabs('reading');
+  var cur = list.find(function (b) { return b.id === S.readCur; }) || list[0];
+  return '<div style="position:relative"><div class="carousel">' + cards + '</div>' + dots + '</div><section class="readQ">' + readQuotes(cur) + '</section>' + tb('#search', 'plus', 'glass addfix') + tabs('reading');
 }
 
 /* 내 서재 */
