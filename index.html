@@ -395,7 +395,7 @@ function vBook(id) {
 function quoteCard(q, c) {
   var ph = q.photoId ? '<img data-photo="' + q.photoId + '" src="' + (S.photos[q.photoId] || '') + '" style="width:100%;border-radius:10px;margin-top:6px;background:#4D2F2C;min-height:80px;object-fit:cover">' : '';
   return '<div style="padding:14px 0;border-bottom:1px solid #4D2F2C"><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:12px">' + (q.page ? esc(q.page) + '쪽' : '') + '</span>' +
-    '<span class="row" style="gap:14px"><button data-act="cardSave" data-id="' + q.id + '" class="muted">' + ic('share', 16) + '</button><button data-act="delQuote" data-id="' + q.id + '" class="muted" style="font-size:12px">지우기</button></span></div>' +
+    '<span class="row" style="gap:14px"><button data-act="cardSave" data-id="' + q.id + '" class="muted">' + ic('share', 16) + '</button><button data-act="quoteEdit" data-id="' + q.id + '" class="muted" style="font-size:12px">고치기</button><button data-act="delQuote" data-id="' + q.id + '" class="muted" style="font-size:12px">지우기</button></span></div>' +
     (q.text ? '<p class="kr" style="margin:6px 0 0;font-size:15px;line-height:1.7;font-weight:500">' + fmtQ(q.text) + '</p>' : '') + ph +
     (q.thought ? '<p style="margin:8px 0 0;font-size:12px;color:' + (c || '#FF6037') + '">' + esc(q.thought) + '</p>' : '') + '</div>';
 }
@@ -468,7 +468,8 @@ function vLyrics(id) {
     var extra = cur ? (q.thought ? '<p style="margin-top:12px;font-size:15px;font-weight:700;color:#351E1C;opacity:.75">' + esc(q.thought) + '</p>' : '') +
       '<div class="row" style="gap:8px;margin-top:14px"><button class="pill" style="background:#351E1C;color:#F5F4ED;height:38px" data-act="cardSave" data-id="' + q.id + '">' + ic('share', 15) + '카드로 저장</button>' +
       '<button class="pill" style="border:1.5px solid #351E1C;height:38px" data-act="quoteSheet" data-id="' + q.bookId + '">+ 문장</button>' +
-      '<button class="pill" style="height:38px;margin-left:auto;opacity:.7" data-act="delQuote" data-id="' + q.id + '">지우기</button></div>' : '';
+      '<span class="row" style="margin-left:auto;flex:none"><button class="pill" style="height:38px;padding:0 8px" data-act="quoteEdit" data-id="' + q.id + '">고치기</button>' +
+      '<button class="pill" style="height:38px;padding:0 0 0 8px;opacity:.7" data-act="delQuote" data-id="' + q.id + '">지우기</button></span></div>' : '';
     return '<div data-act="lineSel" data-i="' + i + '" ' + (cur ? 'data-cur="1"' : '') + ' style="margin-bottom:' + (cur ? '34' : '24') + 'px;cursor:pointer">' + meta + txt + ph + extra + '</div>';
   }).join('') : '<p class="h900" style="color:#351E1C;font-size:22px">아직 남긴 문장이 없어요</p>';
   return '<div style="background:' + bg + ';min-height:100vh;color:#351E1C">' +
@@ -609,6 +610,18 @@ function quoteSheet(id, photo) {
     '<button class="btn" style="margin-top:14px">저장</button></form>');
   S._photo = photo || null;
 }
+/* 남긴 문장 고치기 — draft 는 저장에 실패했을 때 고치던 글을 되살리는 값 */
+function quoteEditSheet(id, draft) {
+  var q = S.quotes.find(function (x) { return x.id === id; }); if (!q) return;
+  var v = draft || q, b = book(q.bookId);
+  openSheet(sheetHead(b, b && b.author) +
+    '<form data-form="quoteEdit" data-id="' + id + '"><div class="row" style="justify-content:space-between;align-items:flex-end;margin:20px 0 14px"><div class="h900" style="font-size:34px">문장 고치기</div>' +
+    '<label class="row" style="gap:4px;align-items:baseline;flex:none"><input name="page" inputmode="numeric" value="' + esc(v.page) + '" style="width:96px;flex:none;padding:0;border:0;outline:0;background:transparent;text-align:right;font-size:34px;font-weight:500;font-variant-numeric:tabular-nums"><span style="font-size:12px">쪽</span></label></div>' +
+    (q.photoId ? '<img data-photo="' + q.photoId + '" src="' + (S.photos[q.photoId] || '') + '" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-bottom:10px;background:#ECECDC;min-height:60px">' : '') +
+    '<textarea name="text" class="field kr" rows="9" placeholder="책에서 옮겨 적을 문장" style="font-size:17px">' + esc(v.text) + '</textarea>' +
+    '<textarea name="thought" class="field" rows="3" placeholder="내 생각 (선택)" style="margin-top:8px;font-size:15px">' + esc(v.thought) + '</textarea>' +
+    '<button class="btn" style="margin-top:14px">저장</button></form>');
+}
 function editSheet(id) {
   var b = book(id);
   var f = function (n, l, v, t) { return '<label style="display:block;margin-top:10px"><span style="font-size:12px;color:#5E5A54">' + l + '</span><input class="field" name="' + n + '" value="' + esc(v) + '" ' + (t || '') + '></label>'; };
@@ -654,6 +667,7 @@ var ACT = {
   back: goBack,
   pageSheet: function (d) { pageSheet(d.id); },
   quoteSheet: function (d) { quoteSheet(d.id); },
+  quoteEdit: function (d) { quoteEditSheet(d.id); },
   photoQuote: function (d) { pickImage(function (ph) { quoteSheet(d.id, ph); }); },
   pickPhoto: function () { pickImage(function (ph) { S._photo = ph; var p = document.getElementById('phPrev'); p.src = ph.url; p.style.display = 'block'; document.getElementById('phName').textContent = '사진 1장'; }); },
   pgAdd: function (d) { var i = document.getElementById('pgIn'); i.value = num(i.value) + num(d.n); },
@@ -840,6 +854,15 @@ var FORM = {
     closeSheet(); toast('저장하는 중…');
     call('addQuote', data).then(function (q) { if (ph) S.photos[q.photoId] = ph.url; S.quotes.push(q); toast('문장을 남겼어요'); render(); }).catch(fail);
   },
+  quoteEdit: function (f) {
+    var id = f.dataset.id, old = S.quotes.find(function (x) { return x.id === id; }), v = { page: f.page.value.trim(), text: f.text.value.trim(), thought: f.thought.value.trim() }, patch = {};
+    if (!v.text && !old.photoId) { toast('문장을 적어 주세요'); return; }
+    ['page', 'text', 'thought'].forEach(function (k) { if (v[k] !== String(old[k] || '').trim()) patch[k] = v[k]; });
+    closeSheet(); if (!Object.keys(patch).length) return;
+    putQuote(Object.assign({}, old, patch)); toast('저장하는 중…');
+    call('updateQuote', id, patch).then(function (q) { putQuote(q); toast('문장을 고쳤어요'); })
+      .catch(function (e) { putQuote(old); quoteEditSheet(id, v); fail(e); });
+  },
   edit: function (f) {
     var patch = {}; ['title', 'author', 'publisher', 'pages', 'currentPage', 'startDate', 'endDate', 'memo', 'cover'].forEach(function (k) { patch[k] = f[k].value.trim(); });
     closeSheet(); saveBook(f.dataset.id, patch);
@@ -857,6 +880,13 @@ var FORM = {
   ask: function (f) { var v = f.v.value.trim(), cb = S._ask; closeSheet(); if (v && cb) cb(v); }
 };
 
+/* 문장 하나를 바꿔 끼우고 다시 그린다. 쪽수가 바뀌면 순서도 바뀌니, 펼쳐 둔 문장을 따라가게 한다 */
+function putQuote(q) {
+  var cur = S.lines.book ? (quotesOf(S.lines.book)[S.lines.idx] || {}).id : '';
+  replace(S.quotes, q);
+  if (cur) S.lines.idx = quotesOf(S.lines.book).findIndex(function (x) { return x.id === cur; });
+  render();
+}
 function saveBook(id, patch) {
   var b = book(id); Object.assign(b, patch); render();
   return call('updateBook', id, patch).then(function (nb) { replace(S.books, nb); render(); return nb; }).catch(function (e) { fail(e); });
