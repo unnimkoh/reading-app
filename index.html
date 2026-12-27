@@ -96,9 +96,10 @@ textarea.field{resize:none;line-height:1.6}
 /* 가사 */
 .lines p{margin:0;font-family:'Noto Sans KR',sans-serif;font-weight:900;letter-spacing:-.03em;transition:all .2s}
 .pgr{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:22px 0 0;background:transparent}
-.pgb{width:48px;height:48px;background:#fff;color:#351E1C;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pgb{position:relative;width:30px;height:30px;background:#fff;color:#351E1C;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pgb:active{background:#E4DFD3}
 .pgb svg{pointer-events:none}
+.pgb::after{content:'';position:absolute;inset:-9px} /* 보이는 크기는 30, 눌리는 자리는 48 */
 .pgr::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#351E1C22}
 .pgr::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#FF6037;border:3px solid #fff;box-shadow:0 1px 4px #0003}
 </style>
@@ -605,7 +606,7 @@ function sheetHead(b, title) {
     '<button data-act="closeSheet" class="circle" style="width:44px;height:44px;background:#fff">' + ic('x', 18) + '</button></div>';
 }
 function pgFit(i) { i.style.width = (Math.max(1, String(i.value).length) * 0.56 + 0.08) + 'em'; }
-function pgBtn(n) { return '<button type="button" class="circle pgb" data-step="' + n + '" aria-label="' + (n > 0 ? '한 쪽 더하기' : '한 쪽 빼기') + '">' + ic(n > 0 ? 'plus' : 'minus', 20) + '</button>'; }
+function pgBtn(n) { return '<button type="button" class="circle pgb" data-step="' + n + '" aria-label="' + (n > 0 ? '한 쪽 더하기' : '한 쪽 빼기') + '">' + ic(n > 0 ? 'plus' : 'minus', 14) + '</button>'; }
 function pgStep(n) {
   var i = document.getElementById('pgIn'), r = document.getElementById('pgR'); if (!i) return;
   var v = Math.max(0, num(i.value) + n); if (r) v = Math.min(v, num(r.max));
@@ -616,9 +617,9 @@ function pageSheet(id) {
   openSheet(sheetHead(b, '지난번 ' + num(b.currentPage) + '쪽 · 전체 ' + (b.pages || '?') + '쪽') +
     '<div class="kr" style="margin-top:28px;font-size:15px;font-weight:500">몇 쪽까지 읽었나요?</div>' +
     '<form data-form="page" data-id="' + id + '"><div class="row" style="align-items:baseline;gap:8px"><input id="pgIn" name="p" type="number" inputmode="numeric" value="' + (num(b.currentPage) || '') + '" oninput="pgFit(this);var r=document.getElementById(\'pgR\');if(r)r.value=this.value" style="min-width:0;max-width:calc(100% - 40px);padding:0;border:0;outline:0;background:transparent;font-weight:200;font-size:96px;letter-spacing:-4px;line-height:1"><span style="font-size:22px;font-weight:500;flex:none">쪽</span></div>' +
-    '<div class="row" style="gap:12px;margin-top:18px">' + pgBtn(-1) +
+    '<div class="row" style="gap:' + (b.pages ? 12 : 20) + 'px;margin-top:18px">' + pgBtn(-1) +
     (b.pages ? '<div style="flex:1;min-width:0"><input id="pgR" type="range" class="pgr" style="margin:0;display:block" min="0" max="' + b.pages + '" step="1" value="' + Math.min(num(b.currentPage), b.pages) + '" oninput="var i=document.getElementById(\'pgIn\');i.value=this.value;pgFit(i)"></div>' : '') + pgBtn(1) + '</div>' +
-    (b.pages ? '<div class="row" style="justify-content:space-between;font-size:12px;color:#5E5A54;margin:2px 60px 20px"><span>0</span><span>' + b.pages + '쪽</span></div>' : '<div style="height:22px"></div>') +
+    (b.pages ? '<div class="row" style="justify-content:space-between;font-size:12px;color:#5E5A54;margin:2px 42px 20px"><span>0</span><span>' + b.pages + '쪽</span></div>' : '<div style="height:22px"></div>') +
     '<button class="btn">저장</button></form>' +
     '<button class="btn" style="margin-top:8px;background:#fff;color:#351E1C;font-size:14px;height:46px" data-act="fieldSheet" data-id="' + id + '" data-f="pages">전체 쪽수 수정</button>');
   var i0 = document.getElementById('pgIn'); pgFit(i0);
