@@ -560,7 +560,7 @@ function vWrapped() {
   document.body.style.background = '#F5F4ED';
   return '<div style="background:#F5F4ED;color:#351E1C;min-height:100vh">' +
     '<section style="background:#351E1C;color:#F5F4ED;padding:0 0 40px;clip-path:' + zigR + '">' + topbar('', '', '') +
-    '<h1 class="pt" style="color:#FF6037;margin-right:64px">' + y + '년,<br>다 읽었다.</h1>' +
+    '<h1 class="pt" style="color:#FF6037;margin-right:64px">' + y + '년<br>독서 결산</h1>' +
     '<div class="hscroll" style="gap:6px;margin:16px 0 0;padding-right:64px">' + ys.map(function (k) { return '<button class="pill" data-act="year" data-y="' + k + '" style="height:30px;font-size:12px;background:' + (k === y ? '#FF6037;color:#351E1C' : 'rgba(245,244,237,.15);color:#F5F4ED') + '">' + k + '</button>'; }).join('') + '</div>' +
     '<p style="margin:16px 64px 0 20px;font-size:15px;line-height:1.6">' + y + '년에 다 읽은 책과 남긴 문장을 모았어요.</p></section>' +
     '<section style="padding:40px 20px">' + H(y + '년을<br>숫자로', '#733635') +
